@@ -54,6 +54,83 @@
       </div>
     </section>
 
+    <!-- DASHBOARD -->
+    <div id="dashboard" style="display:none">
+      <div class="data-info-bar card-inline">
+        <div class="data-info-left">
+          <svg viewBox="0 0 20 20" fill="currentColor" style="width:16px;height:16px;color:var(--accent-green)"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+          <span id="data-info-text">Data loaded</span>
+        </div>
+        <button class="btn btn-ghost btn-sm" id="btn-clear-data">↻ Change Dataset</button>
+      </div>
+
+      <!-- HEALTH + KPIs -->
+      <section class="top-row">
+        <div class="health-card card" id="health-card">
+          <div class="health-ring-wrap"><canvas id="health-ring" width="140" height="140"></canvas>
+            <div class="health-score-text"><span class="health-score-num" id="health-score-num">—</span><span class="health-score-label">Health</span></div>
+          </div>
+          <p class="health-status" id="health-status">Analyzing…</p>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi-card"><div class="kpi-icon kpi-icon--blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg></div><div class="kpi-body"><p class="kpi-label">Total Consumption</p><p class="kpi-value" id="kpi-total">—</p><p class="kpi-sub">kWh</p></div></div>
+          <div class="kpi-card"><div class="kpi-icon kpi-icon--red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/></svg></div><div class="kpi-body"><p class="kpi-label">Anomalies</p><p class="kpi-value" id="kpi-anomalies">—</p><p class="kpi-sub">flagged</p></div></div>
+          <div class="kpi-card"><div class="kpi-icon kpi-icon--green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg></div><div class="kpi-body"><p class="kpi-label">Average Load</p><p class="kpi-value" id="kpi-avg">—</p><p class="kpi-sub">kW</p></div></div>
+          <div class="kpi-card"><div class="kpi-icon kpi-icon--orange"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 10V3L4 14h7v7l9-11h-7z"/></svg></div><div class="kpi-body"><p class="kpi-label">Peak Demand</p><p class="kpi-value" id="kpi-peak">—</p><p class="kpi-sub">kW</p></div></div>
+          <div class="kpi-card"><div class="kpi-icon kpi-icon--violet"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17H3a2 2 0 01-2-2V5a2 2 0 012-2h16a2 2 0 012 2v10a2 2 0 01-2 2h-2"/></svg></div><div class="kpi-body"><p class="kpi-label">ML Model</p><p class="kpi-value kpi-value--sm" id="kpi-model">—</p><p class="kpi-sub">algorithm</p></div></div>
+          <div class="kpi-card"><div class="kpi-icon kpi-icon--cyan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2m0 18v2M4.22 4.22l1.42 1.42m12.72 12.72l1.42 1.42M1 12h2m18 0h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg></div><div class="kpi-body"><p class="kpi-label">Est. Cost</p><p class="kpi-value kpi-value--sm" id="kpi-cost">—</p><p class="kpi-sub">₹ total</p></div></div>
+        </div>
+      </section>
+
+      <!-- CONTROLS -->
+      <section class="controls-bar card-inline">
+        <div class="control-group"><label class="control-label" for="select-method">Algorithm</label><select class="control-select" id="select-method"><option value="iforest">Isolation Forest</option><option value="rolling_zscore" selected>Rolling Z-Score</option><option value="autoencoder">Autoencoder (PCA)</option><option value="lof">Local Outlier Factor</option><option value="ensemble">Ensemble (All)</option></select></div>
+        <div class="control-group"><label class="control-label" for="slider-sensitivity">Sensitivity <span id="sensitivity-val" class="control-badge">5%</span></label><input type="range" class="control-slider" id="slider-sensitivity" min="0.01" max="0.25" step="0.01" value="0.05"/></div>
+        <div class="control-group"><label class="control-label" for="slider-window">Window <span id="window-val" class="control-badge">168 pts</span></label><input type="range" class="control-slider" id="slider-window" min="24" max="720" step="24" value="168"/></div>
+        <div class="control-group"><label class="control-label" for="input-rate">₹/kWh <span id="rate-val" class="control-badge">₹8</span></label><input type="range" class="control-slider" id="input-rate" min="1" max="25" step="0.5" value="8"/></div>
+        <div class="control-group control-group--right"><button class="btn btn-primary" id="btn-run-ml">▶ Run Detection</button></div>
+      </section>
+
+      <!-- MAIN CHART -->
+      <section class="chart-section card">
+        <div class="card-header"><div><h2 class="card-title">Energy Consumption Timeline</h2><p class="card-subtitle">Red dots = anomalies detected by ML</p></div>
+          <div class="chart-legend"><span class="legend-item"><span class="legend-dot legend-dot--normal"></span>Normal</span><span class="legend-item"><span class="legend-dot legend-dot--anomaly"></span>Anomaly</span><span class="legend-item"><span class="legend-dot legend-dot--score"></span>Threshold</span></div>
+        </div><div class="chart-wrapper"><canvas id="main-chart"></canvas></div>
+      </section>
+
+      <!-- TRIPLE: hourly + severity + cost -->
+      <div class="triple-grid">
+        <section class="card chart-section"><div class="card-header"><div><h2 class="card-title">Hourly Profile</h2><p class="card-subtitle">Avg kW by hour</p></div></div><div class="chart-wrapper chart-wrapper--sm"><canvas id="hourly-chart"></canvas></div></section>
+        <section class="card chart-section"><div class="card-header"><div><h2 class="card-title">Severity Breakdown</h2><p class="card-subtitle">Anomaly distribution</p></div></div><div class="chart-wrapper chart-wrapper--sm"><canvas id="severity-chart"></canvas></div></section>
+        <section class="card cost-panel"><div class="card-header"><div><h2 class="card-title">Cost Estimator</h2><p class="card-subtitle">Energy cost breakdown</p></div></div>
+          <div class="cost-body" id="cost-body">
+            <div class="cost-row cost-row--total"><span>Total Cost</span><span id="cost-total" class="cost-val">—</span></div>
+            <div class="cost-row"><span>Normal Usage</span><span id="cost-normal" class="cost-val cost-val--green">—</span></div>
+            <div class="cost-row"><span>Anomaly Cost</span><span id="cost-anomaly" class="cost-val cost-val--red">—</span></div>
+            <div class="cost-row"><span>Total kWh</span><span id="cost-kwh" class="cost-val">—</span></div>
+            <div class="cost-row"><span>Daily Avg</span><span id="cost-daily-avg" class="cost-val">—</span></div>
+          </div>
+        </section>
+      </div>
+
+      <!-- HEATMAP -->
+      <section class="card chart-section"><div class="card-header"><div><h2 class="card-title">Weekly Consumption Heatmap</h2><p class="card-subtitle">Hour × day intensity</p></div></div><div class="heatmap-wrap"><canvas id="heatmap-canvas"></canvas></div></section>
+
+      <!-- DIST + ANOMALY LOG -->
+      <div class="bottom-grid">
+        <section class="card chart-section"><div class="card-header"><div><h2 class="card-title">Score Distribution</h2><p class="card-subtitle">Anomaly score histogram</p></div></div><div class="chart-wrapper chart-wrapper--sm"><canvas id="dist-chart"></canvas></div></section>
+        <section class="card anomaly-section">
+          <div class="card-header"><div><h2 class="card-title">Anomaly Log</h2><p class="card-subtitle">ML-detected irregularities</p></div><span class="badge badge--red" id="anomaly-count-badge">0 found</span></div>
+          <div class="anomaly-scroll"><table class="anomaly-table" id="anomaly-table"><thead><tr><th>Timestamp</th><th>Value</th><th>Score</th><th>Severity</th><th>Type</th><th>Probable Cause</th></tr></thead><tbody id="anomaly-tbody"><tr><td colspan="6" class="table-empty">Load a dataset to begin.</td></tr></tbody></table></div>
+        </section>
+      </div>
+
+      <!-- RECOMMENDATIONS -->
+      <section class="card recs-section" id="recs-section"><div class="card-header"><div><h2 class="card-title">AI Recommendations</h2><p class="card-subtitle">Actionable insights</p></div></div><div class="recs-grid" id="recs-grid"></div></section>
+
+      <!-- STATS -->
+      <section class="card stats-section"><div class="card-header"><div><h2 class="card-title">Statistical Summary</h2><p class="card-subtitle">Descriptive statistics</p></div></div><div class="stats-grid" id="stats-grid"></div></section>
+    </div>
   </main>
   <footer class="footer"><p>EnergyGuard v2 — ML-Powered Anomaly Detection · FastAPI + scikit-learn + Chart.js</p></footer>
   <div class="toast-container" id="toast-container" aria-live="polite"></div>
