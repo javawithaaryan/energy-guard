@@ -94,6 +94,28 @@ def get_cause(v,mean,std,hour,profile,at):
     if at=="spike":return"Sudden load surge — investigate equipment"
     elif at=="drop":return"Unexpected consumption drop — check sensor"
     return"Sustained abnormal baseline shift"
+
+def gen_recs(data,anomalies,stats,profile):
+    recs=[];n=len(data);ac=len(anomalies);ar=ac/max(n,1)*100
+    tc=defaultdict(int);na=0
+    for a in anomalies:
+        tc[a.get("type","?")]+=1
+        try:h=datetime.fromisoformat(str(a["ts"]).replace("Z","")).hour
+        except:h=12
+        if 0<=h<=6:na+=1
+    if ar>10:recs.append({"severity":"critical","title":"High Anomaly Rate","text":f"{ar:.1f}% anomaly rate — immediate inspection needed.","icon":"alert"})
+    elif ar>5:recs.append({"severity":"warning","title":"Elevated Anomaly Rate","text":f"{ar:.1f}% — schedule preventive maintenance.","icon":"alert"})
+    else:recs.append({"severity":"good","title":"Energy Profile Healthy","text":f"{ar:.1f}% anomaly rate is within bounds.","icon":"check"})
+    if tc.get("spike",0)>2:recs.append({"severity":"warning","title":f"{tc['spike']} Spikes Detected","text":"Multiple spikes may indicate failing equipment.","icon":"zap"})
+    if tc.get("drop",0)>2:recs.append({"severity":"warning","title":f"{tc['drop']} Drops Found","text":"Repeated drops could indicate sensor failures.","icon":"arrow-down"})
+    if na>1:recs.append({"severity":"warning","title":f"{na} Night Anomalies","text":"Unusual 12AM–6AM activity detected.","icon":"moon"})
+    mx=stats.get("max",0);mn=stats.get("mean",1)
+    if mx>mn*2.5:recs.append({"severity":"info","title":"Peak Optimization","text":f"Peak ({mx:.0f}kW) is {mx/mn:.1f}× average. Consider load balancing.","icon":"trending"})
+    if profile=="industrial":recs.append({"severity":"info","title":"Shift-Change Monitoring","text":"Stagger equipment startup during shift changes.","icon":"clock"})
+    elif profile=="office":recs.append({"severity":"info","title":"After-Hours Scheduling","text":"Schedule HVAC shutdown at building close.","icon":"building"})
+    else:recs.append({"severity":"info","title":"Time-of-Use Optimization","text":"Shift high-draw activities to off-peak hours.","icon":"clock"})
+    return recs
+
 def health_score(anomalies,data,stats):
     n=len(data)
     if n==0:return 50
@@ -131,6 +153,35 @@ async def api_detect(req:DetectRequest):
             d.update({"type":at,"severity":sev,"cause":get_cause(d["value"],mean,std,ts_dt.hour,req.profile,at),"index":int(i)});anomalies.append(d)
         results.append(d)
     return{"status":"ok","data":results,"anomalies":anomalies,"stats":stats,"healthScore":health_score(anomalies,results,stats)}
+
+@app.post("/api/patterns")
+async def api_patterns(req:PatternRequest):
+    records=[]
+    for d in req.data:
+        try:ts=datetime.fromisoformat(d.ts.replace("Z",""));records.append({"hour":ts.hour,"day":ts.weekday(),"value":d.value})
+        except:continue
+    pdf=pd.DataFrame(records);hourly=pdf.groupby("hour")["value"].mean().reindex(range(24),fill_value=0).tolist()
+    hm=[[0.0]*24 for _ in range(7)];ct=[[0]*24 for _ in range(7)]
+    for _,r in pdf.iterrows():
+        d,h=int(r["day"]),int(r["hour"]);hm[d][h]+=r["value"];ct[d][h]+=1
+    for d in range(7):
+        for h in range(24):
+            if ct[d][h]>0:hm[d][h]=round(hm[d][h]/ct[d][h],2)
+    return{"status":"ok","hourly":[round(v,2) for v in hourly],"heatmap":hm,"dayNames":["Mon","Tue","Wed","Thu","Fri","Sat","Sun"]}
+
+@app.post("/api/cost")
+async def api_cost(req:CostRequest):
+    tk=sum(d.value for d in req.data);tc=tk*req.rate;ak=sum(req.data[i].value for i in req.anomalyIndices if i<len(req.data));ac=ak*req.rate
+    daily=defaultdict(float)
+    for d in req.data:
+        try:key=datetime.fromisoformat(d.ts.replace("Z","")).strftime("%Y-%m-%d")
+        except:key="?"
+        daily[key]+=d.value*req.rate
+    return{"status":"ok","totalKwh":round(tk,2),"totalCost":round(tc,2),"anomalyCost":round(ac,2),"normalCost":round(tc-ac,2),"rate":req.rate,"daily":[{"date":k,"cost":round(v,2)} for k,v in sorted(daily.items())]}
+
+@app.post("/api/recommendations")
+async def api_recs(req:RecommendationRequest):
+    return{"status":"ok","recommendations":gen_recs([d.model_dump() for d in req.data],req.anomalies,req.stats,req.profile)}
 app.mount("/",StaticFiles(directory=str(Path(__file__).parent),html=True),name="static")
 if __name__=="__main__":
     import uvicorn, os
