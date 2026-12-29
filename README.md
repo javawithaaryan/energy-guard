@@ -28,7 +28,7 @@ ML-powered smart energy consumption anomaly detection system with an interactive
 ## Quick Start
 
 ```bash
-cd energy-anomaly
+cd energy-guard
 pip install -r requirements.txt
 python main.py
 # Open http://localhost:8000
